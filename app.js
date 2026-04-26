@@ -10,23 +10,68 @@ app.listen(port, ()=>{
   console.log(`Server is running on port ${port}`);
 })
 
-app.use((req,res,next)=>{
-  console.log(`${req.method} ${req.url} ${new Date()}`);
-  next()
+
+
+
+let todos = [
+  {id:1, task:"Learn Node.js", completed:false},
+  {id:2, task:"Build CRUD API", completed:false},
+  {id:3, task:"Upload changes to github", completed:true},
+  {id:3, task:"tasks", completed:true},
+  {id:3, task:"code", completed:true},
+  {id:3, task:"read", completed:true},
+  {id:4, task:"Fix Bugs", completed:true},
+]
+app.get("/todo/active", (req,res)=>{
+  const completed = todos.completed
+  const item = todos.filter(item=> item.completed === !completed)
+  console.log(item);
+  res.status(200).json(item)
 })
 
-app.get('/', (req,res)=>{
-  res.json({message:`My Week 2 API!`})
+app.get("/todo/unactive", (req,res)=>{
+  const item = todos.filter(item=> item.completed === false)
+  console.log(item);
+  res.status(200).json(item)
 })
-app.get('/user/:id', (req,res)=>{
-  const {id} = req.params
-  res.json({message:`User ${id} profile`})
+
+app.get("/todos/:id",(req,res)=>{
+const id = req.params.id
+const itemId = parseInt(id)
+if(typeof itemId !== "number") return
+console.log(id,'id');
+  const item = todos.find(item=> item.id === itemId)
+  console.log(item,'item');
+  if(!item) return res.status(404).json({message:"todo Not Found"})
+
+  res.status(200).json(item)
 })
-app.post('/user',(req,res)=>{
-  const {name,email} = req.body
-  if(!name || !email){
-    return res.status(400).json({message:"Missing value"})
+
+app.post("/todos",(req,res)=>{
+  const NewTodos = {id: todos.length + 1, ...req.body};
+  const {task, completed} = req.body
+  console.log(task,completed);
+  try {
+    if(!task || typeof completed !== "boolean"){
+    res.status(403).json({message:"All fields are Required"})
+    }else{
+ todos.push(NewTodos)
+  console.log("hi",todos);
+  res.status(201).json(NewTodos)
+    }
+    
+  } catch (error) {
+    console.log(error);
   }
-  res.send(`Hello, ${name}`)
+ 
 })
 
+
+
+app.patch("/todos/:id",(req,res)=>{
+  console.log(req.params.id);
+  const todo = todos.find((item)=> item.id === parseInt(req.params.id))
+  if(!todo) return res.status(404).json({message:"Todo not found"})
+   Object.assign(todo, req.body);
+  res.status(200).json(todo)  
+})
